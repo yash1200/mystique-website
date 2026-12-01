@@ -406,8 +406,8 @@
 					Quiet surfaces.<br /><span class="text-jade">Loud data.</span>
 				</h1>
 				<p use:reveal={160} class="mt-8 max-w-xl text-lg leading-relaxed text-fg-2 md:text-xl">
-					A calm, fast desktop client for PostgreSQL, MySQL, SQLite and MongoDB. Query, edit and map
-					your data, and let your AI agents in on your terms.
+					A fast desktop client for PostgreSQL, MySQL, SQLite, MongoDB and four more engines. Query,
+					edit and map your data, and choose per connection what your AI agents can do.
 				</p>
 				<div use:reveal={240} class="mt-10 flex flex-wrap items-center gap-3">
 					{@render cta(
@@ -441,7 +441,7 @@
 				<div>
 					<dt class="text-[11px] tracking-[0.18em] text-fg-3 uppercase">Credentials</dt>
 					<dd class="mt-1.5 text-[15px] leading-snug text-fg-2">
-						In your system keychain. Nothing leaves until you connect.
+						Stored in your system keychain and sent only when you connect.
 					</dd>
 				</div>
 			</dl>
@@ -492,7 +492,7 @@
 					use:reveal={80}
 					class="mt-6 text-[clamp(2.4rem,5.5vw,4.5rem)] leading-[0.95] font-medium tracking-[-0.045em] text-balance"
 				>
-					The parts other database clients make you live without.
+					Features most database clients leave out.
 				</h2>
 			</div>
 
@@ -507,7 +507,7 @@
 							<h3
 								class="mt-4 text-[clamp(1.9rem,3.6vw,2.9rem)] leading-[1.02] font-medium tracking-[-0.04em] text-balance"
 							>
-								Every connection. One window.
+								All your connections in one window.
 							</h3>
 							<p class="mt-5 max-w-md leading-relaxed text-fg-2">
 								Keep Postgres prod, Mongo staging and a local SQLite file open side by side and hop
@@ -515,7 +515,7 @@
 								open as a tab.
 							</p>
 							<ul class="mt-7 space-y-2.5 text-[14.5px] text-fg-2">
-								{#each ['Several live sessions at once, no extra windows', 'Tabs kept per connection, closed ones reopen', 'Production stays amber in the rail and every tab'] as b (b)}
+								{#each ['Several live sessions open in one window', 'Tabs kept per connection, closed ones reopen', 'Production stays amber in the rail and every tab'] as b (b)}
 									<li class="flex items-start gap-2.5">{@render check()}{b}</li>
 								{/each}
 							</ul>
@@ -600,7 +600,7 @@
 					<div class="flex h-full flex-col bezel-core p-7 md:p-10">
 						<p class="font-mono text-[11px] tracking-[0.14em] text-jade uppercase">Data grid</p>
 						<h3 class="mt-4 text-[1.75rem] leading-tight font-medium tracking-[-0.03em]">
-							Edit like a spreadsheet.<br />Commit like SQL.
+							Edit cells like a spreadsheet, then commit the SQL.
 						</h3>
 						<p class="mt-4 max-w-md leading-relaxed text-fg-2">
 							Filter, sort and page any table or collection. Edit cells inline, add and delete rows
@@ -676,7 +676,7 @@
 					<div class="flex h-full flex-col bezel-core p-7 md:p-9">
 						<p class="font-mono text-[11px] tracking-[0.14em] text-jade uppercase">Inspector</p>
 						<h3 class="mt-4 text-2xl font-medium tracking-[-0.03em]">
-							Read the row, not the ellipsis.
+							Open full rows and long cells the grid cuts short.
 						</h3>
 						<p class="mt-3 leading-relaxed text-fg-2">
 							Pin any row in a side panel as fields or JSON. Open a long cell in its own viewer as
@@ -756,7 +756,7 @@
 							<h3
 								class="mt-4 text-[clamp(1.9rem,3.6vw,2.9rem)] leading-[1.02] font-medium tracking-[-0.04em] text-balance"
 							>
-								Bring your own model. Keep your hand on the leash.
+								Use your own model, and approve risky writes yourself.
 							</h3>
 							<p class="mt-5 max-w-lg leading-relaxed text-fg-2">
 								Ask the agent in any query tab to draft or fix a query against the open connection.
@@ -830,9 +830,9 @@
 				<article use:reveal class="bezel lg:col-span-5">
 					<div class="flex h-full flex-col bezel-core p-7 md:p-9">
 						<p class="font-mono text-[11px] tracking-[0.14em] text-jade uppercase">ER diagrams</p>
-						<h3 class="mt-4 text-2xl font-medium tracking-[-0.03em]">See how it all connects.</h3>
+						<h3 class="mt-4 text-2xl font-medium tracking-[-0.03em]">Diagram any schema automatically.</h3>
 						<p class="mt-3 leading-relaxed text-fg-2">
-							Auto-laid-out diagrams for any schema. Download a PNG or copy it as DBML. Columns,
+							Mystique lays out a diagram for any schema. Download a PNG or copy it as DBML. Columns,
 							keys, indexes, triggers and schema compare are a click away.
 						</p>
 						<svg
@@ -897,7 +897,7 @@
 							Find what’s holding up prod.
 						</h3>
 						<p class="mt-3 max-w-lg leading-relaxed text-fg-2">
-							Active queries, cache hit ratio, database size and transactions at a glance. Spot the
+							See active queries, cache hit ratio, database size and transactions on one screen. Spot the
 							session idle in a transaction and end it, or filter slow queries from 500 ms up.
 						</p>
 
@@ -970,7 +970,7 @@
 								Import &amp; export
 							</p>
 							<h3 class="mt-4 text-2xl font-medium tracking-[-0.03em]">
-								Data in, data out. No scripts.
+								Import and export without writing scripts.
 							</h3>
 							<p class="mt-3 leading-relaxed text-fg-2">
 								Import rows from a file, export a table or a result, and keep working while
@@ -1029,8 +1029,8 @@
 						<p class="font-mono text-[11px] tracking-[0.14em] text-jade uppercase">Quick open</p>
 						<h3 class="mt-4 text-2xl font-medium tracking-[-0.03em]">⌘K to anywhere.</h3>
 						<p class="mt-3 leading-relaxed text-fg-2">
-							Jump to any connection, table, saved query or command. Four themes, two dark and two
-							light, or follow the system.
+							Jump to any connection, table, saved query or command. Pick one of four themes, two dark
+							and two light, or follow the system.
 						</p>
 						<div
 							class="mt-7 rounded-2xl bg-ink p-2 shadow-[0_30px_60px_-30px_rgb(0_0_0/0.9)] ring-1 ring-white/[0.07] md:mt-auto"
@@ -1088,7 +1088,7 @@
 					use:reveal={80}
 					class="mt-6 text-[clamp(2.4rem,5.5vw,4.5rem)] leading-[0.95] font-medium tracking-[-0.045em] text-balance"
 				>
-					Eight engines. No second-class drivers.
+					Eight engines, each with the full studio.
 				</h2>
 				<p use:reveal={160} class="mt-6 max-w-md text-lg leading-relaxed text-fg-2">
 					Every engine gets the whole studio: query editor, data grid, ER diagram and server
@@ -1150,7 +1150,7 @@
 						Download Mystique.
 					</h2>
 					<p use:reveal={160} class="mt-5 max-w-lg text-lg leading-relaxed text-fg-2">
-						Free for every desktop. Builds aren’t signed by Apple or Microsoft yet, so the first
+						Mystique is free. Builds aren’t signed by Apple or Microsoft yet, so the first
 						launch needs one extra step.
 					</p>
 				</div>
@@ -1222,8 +1222,7 @@ chmod +x Mystique_*.AppImage && ./Mystique_*.AppImage</code
 			</div>
 
 			<p use:reveal class="mt-10 text-[14px] text-fg-3">
-				Prefer to build it yourself? You’ll need Node 22+, pnpm, Rust and the Tauri prerequisites,
-				then
+				To build from source you need Node 22+, pnpm, Rust and the Tauri prerequisites, then run
 				<code class="rounded-md bg-white/[0.05] px-1.5 py-0.5 font-mono text-[12.5px] text-fg-2"
 					>pnpm install &amp;&amp; pnpm tauri dev</code
 				>.
@@ -1261,7 +1260,7 @@ chmod +x Mystique_*.AppImage && ./Mystique_*.AppImage</code
 					Give me a name to fetch.
 				</h2>
 				<p class="relative mx-auto mt-5 max-w-md text-lg text-fg-2">
-					Open source, MIT licensed, and ready on macOS, Windows and Linux.
+					MIT-licensed open source for macOS, Windows and Linux.
 				</p>
 				<div class="relative mt-10 flex flex-wrap justify-center gap-3">
 					{@render cta(

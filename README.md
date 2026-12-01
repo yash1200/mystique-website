@@ -5,7 +5,7 @@
 <h1 align="center">Mystique website</h1>
 
 <p align="center">
-  The landing page for <a href="https://github.com/yash1200/mystique">Mystique</a>, a calm, fast desktop client for PostgreSQL, MySQL, SQLite and MongoDB.
+  The landing page for <a href="https://github.com/yash1200/mystique">Mystique</a>, a fast desktop client for PostgreSQL, CockroachDB, MySQL, MariaDB, TiDB, SQLite, MongoDB and Amazon DocumentDB.
 </p>
 
 ## Stack
