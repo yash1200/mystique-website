@@ -16,7 +16,7 @@
 
 ## Develop
 
-You need Node 22+ and pnpm.
+You need Node 22+ (CI uses 26) and pnpm (the version is pinned in `package.json`).
 
 ```bash
 pnpm install
@@ -43,18 +43,22 @@ pnpm preview      # serve the build locally
 - `index.html` is the prerendered landing page, with all content in the HTML.
 - `404.html` is the SPA fallback for unknown paths.
 
-If the site is served from a subpath (for example a GitHub Pages project page at `/mystique-website/`), set `paths.base` in `vite.config.ts`.
+To serve the site from a subpath, set `BASE_PATH` when building, for example `BASE_PATH=/mystique-website pnpm build`. Locally it is empty.
+
+Every push to `main` runs `.github/workflows/deploy.yml`, which builds on Node 26 with `BASE_PATH` set to the repo name and publishes `build/` to GitHub Pages. You can also run it by hand from the Actions tab.
 
 ## Project layout
 
-| Path                      | What it holds                                                     |
-| ------------------------- | ----------------------------------------------------------------- |
-| `src/routes/+page.svelte` | The whole landing page: nav, hero, features, databases, downloads |
-| `src/routes/layout.css`   | Design tokens (colours, fonts, easing) and the shared card styles |
-| `src/routes/+layout.ts`   | `prerender = true`                                                |
-| `src/lib/reveal.ts`       | Scroll fade-in action (IntersectionObserver)                      |
-| `src/app.html`            | Fonts, title, description and Open Graph tags                     |
-| `static/`                 | App screenshot and brand marks                                    |
+| Path                        | What it holds                                                                                                          |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `src/routes/+page.svelte`   | The whole landing page: nav, hero, features, databases, downloads                                                      |
+| `src/routes/layout.css`     | `@font-face` rules, design tokens, card utilities, reveal styles and hero entrance keyframes                           |
+| `src/routes/+layout.svelte` | Imports `layout.css`, sets the favicon and preloads Geist                                                              |
+| `src/routes/+layout.ts`     | `prerender = true`                                                                                                     |
+| `src/lib/reveal.ts`         | Scroll fade-in action (IntersectionObserver); elements on screen at load are never hidden                              |
+| `src/lib/fonts/`            | Self-hosted Geist and Geist Mono (latin, woff2)                                                                        |
+| `src/app.html`              | Title, description, canonical URL and Open Graph/Twitter tags                                                          |
+| `static/`                   | Hero screenshot (AVIF at 800/1400/2400, JPEG at 800/1400/full; the full JPEG is the OG image), brand marks, robots.txt |
 
 ## Releasing a new app version
 
@@ -66,7 +70,7 @@ gh release view -R yash1200/mystique --json assets -q '.assets[].name'
 
 ## Brand
 
-The logo, colours and tone follow the app's brand guide in [`mystique/static/brand`](https://github.com/yash1200/mystique/tree/main/static/brand). Don't redraw the dog mark. Production is always amber. No purple and no Inter.
+The logo, colours and tone follow the app's brand guide in [`mystique/static/brand`](https://github.com/yash1200/mystique/tree/main/static/brand). Use the dog mark as supplied and don't redraw it. Production connections are always shown in amber. Don't use purple or the Inter font.
 
 ## License
 
