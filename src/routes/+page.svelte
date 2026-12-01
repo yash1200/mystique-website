@@ -4,7 +4,7 @@
 	import { reveal } from '#lib/reveal.js';
 
 	// shortcut: release filenames carry the version, bump on each release; switch to reading latest.json if releases get frequent.
-	const VERSION = '1.0.10';
+	const VERSION = '1.0.14';
 	const REPO = 'https://github.com/yash1200/mystique';
 	const REL = `${REPO}/releases/download/v${VERSION}`;
 
