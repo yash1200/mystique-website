@@ -1,0 +1,20 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "createdAt": "2026-12-01T06:13:39.000Z",
+        "reason": "Existing brand typeface (site already used Geist via Google Fonts before this change; this change only self-hosts it). Mystique brand rules ban Inter, not Geist."
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist mono",
+        "createdAt": "2026-12-01T06:13:39.020Z",
+        "reason": "Existing brand mono face, paired with Geist; only moved to self-hosting in this change."
+      }
+    ]
+  }
+}

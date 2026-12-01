@@ -11,6 +11,8 @@
 	type Os = 'mac' | 'win' | 'linux';
 	let os = $state<Os | null>(null);
 	let menuOpen = $state(false);
+	let menuButton: HTMLButtonElement | undefined;
+	let paused = $state(false);
 
 	onMount(() => {
 		const ua = navigator.userAgent;
@@ -158,8 +160,8 @@
 				/("(?:\\.|[^"\\])*")(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d+)?/g,
 				(m, str, colon, lit) =>
 					str
-						? `<span class="${colon ? 'text-[#6fd6c4]' : 'text-jade'}">${str}</span>${colon ?? ''}`
-						: `<span class="${lit ? 'text-[#f07aa8]' : 'text-[#f0875a]'}">${m}</span>`
+						? `<span class="${colon ? 'text-syntax-key' : 'text-jade'}">${str}</span>${colon ?? ''}`
+						: `<span class="${lit ? 'text-syntax-literal' : 'text-syntax-number'}">${m}</span>`
 			);
 	}
 
@@ -222,7 +224,13 @@
 	];
 </script>
 
-<svelte:window onkeydown={(e) => e.key === 'Escape' && (menuOpen = false)} />
+<svelte:window
+	onkeydown={(e) => {
+		if (e.key !== 'Escape' || !menuOpen) return;
+		menuOpen = false;
+		menuButton?.focus();
+	}}
+/>
 
 <!-- ───────────── shared bits ───────────── -->
 {#snippet arrow(kind: 'out' | 'down' | 'right')}
@@ -251,17 +259,18 @@
 {/snippet}
 
 {#snippet cta(href: string, label: string, kind: 'out' | 'down' | 'right', solid = true)}
+	{@const external = href.startsWith('http') && !href.includes('/download/')}
 	<a
 		{href}
-		target={href.startsWith('http') && !href.includes('/download/') ? '_blank' : undefined}
+		target={external ? '_blank' : undefined}
 		rel="noopener"
-		class="group inline-flex items-center gap-4 rounded-full py-1.5 pr-1.5 pl-6 text-[15px] font-medium tracking-[-0.01em] transition-[transform,background-color] duration-500 ease-spring active:scale-[0.98] {solid
-			? 'bg-jade text-ink shadow-[0_10px_40px_-12px_rgb(62_207_155/0.55),inset_0_1px_0_rgb(255_255_255/0.35)] hover:bg-[#55d8a8]'
+		class="group inline-flex items-center gap-4 rounded-full py-1.5 pr-1.5 pl-6 text-[0.9375rem] font-medium tracking-[-0.01em] transition-[scale,background-color] duration-500 ease-out-soft active:scale-[0.98] {solid
+			? 'bg-jade text-ink shadow-[0_10px_40px_-12px_color-mix(in_oklab,var(--color-jade)_55%,transparent),inset_0_1px_0_rgb(255_255_255/0.35)] hover:bg-jade-hover'
 			: 'bg-white/[0.04] text-fg ring-1 ring-white/10 ring-inset hover:bg-white/[0.08]'}"
 	>
-		{label}
+		{label}{#if external}<span class="sr-only"> (opens in new tab)</span>{/if}
 		<span
-			class="grid size-9 place-items-center rounded-full transition-transform duration-500 ease-spring group-hover:scale-105 {kind ===
+			class="grid size-9 place-items-center rounded-full transition-transform duration-500 ease-out-soft group-hover:scale-105 {kind ===
 			'down'
 				? 'group-hover:translate-y-0.5'
 				: 'group-hover:translate-x-1 group-hover:-translate-y-px'} {solid
@@ -287,7 +296,7 @@
 
 {#snippet eyebrow(text: string)}
 	<span
-		class="inline-flex items-center gap-2 rounded-full bg-white/[0.04] px-3 py-1 text-[10px] font-medium tracking-[0.2em] text-fg-2 uppercase ring-1 ring-white/[0.08] ring-inset"
+		class="inline-flex items-center gap-2 rounded-full bg-white/[0.04] px-3 py-1 text-[0.625rem] font-medium tracking-[0.2em] text-fg-2 uppercase ring-1 ring-white/[0.08] ring-inset"
 	>
 		<span class="size-1.5 rounded-full bg-jade"></span>{text}
 	</span>
@@ -295,7 +304,8 @@
 
 {#snippet tile(abbr: string, cls = '')}
 	<span
-		class="grid size-8 shrink-0 place-items-center rounded-lg bg-jade/10 font-mono text-[11px] font-medium text-jade ring-1 ring-jade/20 ring-inset {cls}"
+		aria-hidden="true"
+		class="grid size-8 shrink-0 place-items-center rounded-lg bg-jade/10 font-mono text-[0.6875rem] font-medium text-jade ring-1 ring-jade/20 ring-inset {cls}"
 		>{abbr}</span
 	>
 {/snippet}
@@ -303,9 +313,14 @@
 <div class="grain" aria-hidden="true"></div>
 
 <!-- ───────────── nav: floating island ───────────── -->
+<a
+	href="#main"
+	class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-70 focus:rounded-full focus:bg-fg focus:px-4 focus:py-2 focus:text-ink"
+	>Skip to content</a
+>
+
 <header class="fixed inset-x-0 top-4 z-50 flex justify-center px-4 md:top-6">
-	<nav
-		aria-label="Main"
+	<div
 		class="flex w-full max-w-max items-center gap-1 rounded-full bg-ink-2/70 p-1.5 shadow-[0_20px_50px_-20px_rgb(0_0_0/0.8),inset_0_1px_0_rgb(255_255_255/0.06)] ring-1 ring-white/[0.08] backdrop-blur-2xl max-md:max-w-none max-md:justify-between"
 	>
 		<a
@@ -314,70 +329,74 @@
 			aria-label="Mystique home"
 		>
 			<img src={asset('brand/mystique-mark.svg')} alt="" class="size-7" width="28" height="28" />
-			<span class="text-[15px] font-semibold tracking-[-0.02em]">Mystique</span>
+			<span class="text-[0.9375rem] font-semibold tracking-[-0.02em]">Mystique</span>
 		</a>
-		<ul class="hidden items-center md:flex">
-			{#each nav as item (item.href)}
+		<nav aria-label="Main" class="hidden md:block">
+			<ul class="flex items-center">
+				{#each nav as item (item.href)}
 				<li>
 					<a
 						href={item.href}
-						class="rounded-full px-3.5 py-2 text-[13.5px] text-fg-2 transition-colors duration-300 ease-spring hover:bg-white/[0.05] hover:text-fg"
+						class="rounded-full px-3.5 py-2 text-[0.84375rem] text-fg-2 transition-colors duration-300 ease-out-soft hover:bg-white/[0.05] hover:text-fg"
 						>{item.label}</a
 					>
 				</li>
 			{/each}
-		</ul>
+			</ul>
+		</nav>
 		<div class="hidden items-center gap-1 pl-2 md:flex">
 			<a
 				href={REPO}
 				target="_blank"
 				rel="noopener"
-				class="grid size-9 place-items-center rounded-full text-fg-2 transition-colors duration-300 ease-spring hover:bg-white/[0.06] hover:text-fg"
-				aria-label="Mystique on GitHub">{@render github()}</a
+				class="grid size-9 place-items-center rounded-full text-fg-2 transition-colors duration-300 ease-out-soft hover:bg-white/[0.06] hover:text-fg"
+				aria-label="GitHub (opens in new tab)">{@render github()}</a
 			>
 			<a
 				href="#download"
-				class="rounded-full bg-fg px-4 py-2 text-[13.5px] font-medium text-ink transition-transform duration-500 ease-spring hover:bg-white active:scale-[0.97]"
+				class="rounded-full bg-fg px-4 py-2 text-[0.84375rem] font-medium text-ink transition-transform duration-500 ease-out-soft hover:bg-white active:scale-[0.97]"
 				>Download</a
 			>
 		</div>
 		<button
 			type="button"
 			class="relative grid size-10 place-items-center rounded-full bg-white/[0.05] md:hidden"
-			aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+			aria-label="Menu"
 			aria-expanded={menuOpen}
+			bind:this={menuButton}
 			aria-controls="mobile-menu"
 			onclick={() => (menuOpen = !menuOpen)}
 		>
 			<span
-				class="absolute h-px w-4 bg-fg transition-transform duration-500 ease-spring {menuOpen
+				class="absolute h-px w-4 bg-fg transition-transform duration-500 ease-out-soft {menuOpen
 					? 'rotate-45'
 					: '-translate-y-[3px]'}"
 			></span>
 			<span
-				class="absolute h-px w-4 bg-fg transition-transform duration-500 ease-spring {menuOpen
+				class="absolute h-px w-4 bg-fg transition-transform duration-500 ease-out-soft {menuOpen
 					? '-rotate-45'
 					: 'translate-y-[3px]'}"
 			></span>
 		</button>
-	</nav>
+	</div>
 </header>
 
 <!-- mobile overlay -->
-<div
+<nav
 	id="mobile-menu"
-	class="fixed inset-0 z-40 flex flex-col justify-end bg-ink/85 px-6 pb-14 backdrop-blur-3xl transition-opacity duration-500 ease-spring md:hidden {menuOpen
+	aria-label="Main"
+	class="fixed inset-0 z-40 flex flex-col justify-end bg-ink/85 px-6 pb-14 backdrop-blur-3xl transition-opacity duration-500 ease-out-soft md:hidden {menuOpen
 		? 'opacity-100'
 		: 'pointer-events-none opacity-0'}"
 	inert={!menuOpen}
 >
 	<ul class="space-y-1">
 		{#each [...nav, { href: REPO, label: 'GitHub' }] as item, i (item.href)}
-			<li class="overflow-hidden">
+			<li class="[clip-path:inset(-6px)]">
 				<a
 					href={item.href}
 					onclick={() => (menuOpen = false)}
-					class="block py-2 text-5xl font-medium tracking-[-0.04em] transition-[transform,opacity] duration-700 ease-spring {menuOpen
+					class="block py-2 text-5xl font-medium tracking-[-0.04em] transition-[translate,opacity] duration-700 ease-out-soft motion-reduce:transition-none {menuOpen
 						? 'translate-y-0 opacity-100'
 						: 'translate-y-12 opacity-0'}"
 					style="transition-delay: {menuOpen ? 100 + i * 60 : 0}ms">{item.label}</a
@@ -386,30 +405,30 @@
 		{/each}
 	</ul>
 	<p class="mt-10 font-mono text-xs text-fg-3">v{VERSION} · MIT licensed</p>
-</div>
+</nav>
 
-<main id="top" class="overflow-x-clip">
+<main id="main" inert={menuOpen}>
 	<!-- ───────────── hero ───────────── -->
 	<section class="relative px-4 pt-36 pb-24 md:px-8 md:pt-48 md:pb-32">
 		<div
 			aria-hidden="true"
-			class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[1100px] bg-[radial-gradient(60%_50%_at_25%_10%,rgb(62_207_155/0.16),transparent_70%),radial-gradient(40%_35%_at_85%_30%,rgb(218_231_222/0.07),transparent_70%)]"
+			class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[1100px] bg-[radial-gradient(60%_50%_at_25%_10%_in_oklab,color-mix(in_oklab,var(--color-jade)_16%,transparent),transparent_70%),radial-gradient(40%_35%_at_85%_30%_in_oklab,color-mix(in_oklab,var(--color-mint)_7%,transparent),transparent_70%)]"
 		></div>
 
 		<div class="mx-auto grid max-w-[1240px] gap-12 lg:grid-cols-12 lg:items-end">
 			<div class="lg:col-span-8">
-				<div use:reveal>{@render eyebrow(`v${VERSION} · Free & open source`)}</div>
+				<div class="enter">{@render eyebrow(`v${VERSION} · Free & open source`)}</div>
 				<h1
-					use:reveal={80}
-					class="mt-7 text-[clamp(3.1rem,9vw,7.6rem)] leading-[0.9] font-medium tracking-[-0.055em] text-balance"
+					style="--d: 80ms"
+					class="enter mt-7 text-[clamp(3.1rem,1.5rem+6.5vw,7.6rem)] leading-[0.9] font-medium tracking-[-0.055em] text-balance"
 				>
 					Quiet surfaces.<br /><span class="text-jade">Loud data.</span>
 				</h1>
-				<p use:reveal={160} class="mt-8 max-w-xl text-lg leading-relaxed text-fg-2 md:text-xl">
+				<p style="--d: 160ms" class="enter mt-8 max-w-xl text-lg leading-relaxed text-pretty text-fg-2 md:text-xl">
 					A fast desktop client for PostgreSQL, MySQL, SQLite, MongoDB and four more engines. Query,
 					edit and map your data, and choose per connection what your AI agents can do.
 				</p>
-				<div use:reveal={240} class="mt-10 flex flex-wrap items-center gap-3">
+				<div style="--d: 240ms" class="enter mt-10 flex flex-wrap items-center gap-3">
 					{@render cta(
 						primary.href,
 						primary.label,
@@ -417,7 +436,7 @@
 					)}
 					{@render cta(REPO, 'Star on GitHub', 'out', false)}
 				</div>
-				<p use:reveal={300} class="mt-5 text-[13px] text-fg-3">
+				<p style="--d: 300ms" class="enter mt-5 text-[0.8125rem] text-fg-3">
 					{#if os === 'mac'}Apple silicon build. <a
 							href="#download"
 							class="text-fg-2 underline decoration-white/20 underline-offset-4 hover:text-fg"
@@ -427,20 +446,20 @@
 			</div>
 
 			<dl
-				use:reveal={360}
-				class="grid grid-cols-3 gap-6 border-t border-white/[0.07] pt-6 lg:col-span-4 lg:grid-cols-1 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8"
+				style="--d: 360ms"
+				class="enter grid grid-cols-3 gap-6 border-t border-white/[0.07] pt-6 lg:col-span-4 lg:grid-cols-1 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8"
 			>
 				<div>
-					<dt class="text-[11px] tracking-[0.18em] text-fg-3 uppercase">Engines</dt>
+					<dt class="text-[0.6875rem] tracking-[0.18em] text-fg-3 uppercase">Engines</dt>
 					<dd class="mt-1.5 text-3xl font-medium tracking-tight">8</dd>
 				</div>
 				<div>
-					<dt class="text-[11px] tracking-[0.18em] text-fg-3 uppercase">Platforms</dt>
+					<dt class="text-[0.6875rem] tracking-[0.18em] text-fg-3 uppercase">Platforms</dt>
 					<dd class="mt-1.5 text-3xl font-medium tracking-tight">3</dd>
 				</div>
 				<div>
-					<dt class="text-[11px] tracking-[0.18em] text-fg-3 uppercase">Credentials</dt>
-					<dd class="mt-1.5 text-[15px] leading-snug text-fg-2">
+					<dt class="text-[0.6875rem] tracking-[0.18em] text-fg-3 uppercase">Credentials</dt>
+					<dd class="mt-1.5 text-[0.9375rem] leading-snug text-fg-2">
 						Stored in your system keychain and sent only when you connect.
 					</dd>
 				</div>
@@ -449,48 +468,80 @@
 
 		<!-- product shot -->
 		<div class="mx-auto mt-20 max-w-[1320px] [perspective:2200px] md:mt-28">
-			<div use:reveal={200} class="tilt bezel !rounded-[2.25rem] p-2 md:p-2.5">
+			<div style="--d: 200ms" class="enter-tilt bezel !rounded-[2.25rem] p-2 md:p-2.5">
 				<div
 					class="overflow-hidden bezel-core !rounded-[1.75rem] [mask-image:linear-gradient(to_bottom,black_70%,transparent)]"
 				>
-					<img
-						src={asset('app-home.jpg')}
-						width="2400"
-						height="1508"
-						alt="Creating a PostgreSQL connection in Mystique, with saved connections grouped by environment in the sidebar"
-						fetchpriority="high"
-						class="block h-auto w-full"
-					/>
+					<picture>
+						<source
+							type="image/avif"
+							srcset="{asset('app-home-800.avif')} 800w, {asset('app-home-1400.avif')} 1400w, {asset(
+								'app-home-2400.avif'
+							)} 2400w"
+							sizes="(min-width: 1384px) 1290px, 100vw"
+						/>
+						<img
+							src={asset('app-home.jpg')}
+							srcset="{asset('app-home-800.jpg')} 800w, {asset('app-home-1400.jpg')} 1400w, {asset(
+								'app-home.jpg'
+							)} 2400w"
+							sizes="(min-width: 1384px) 1290px, 100vw"
+							width="2400"
+							height="1508"
+							alt="Creating a PostgreSQL connection in Mystique, with saved connections grouped by environment in the sidebar"
+							fetchpriority="high"
+							class="block h-auto w-full"
+						/>
+					</picture>
 				</div>
 			</div>
 		</div>
 	</section>
 
-	<!-- engines marquee -->
-	<section aria-label="Supported engines" class="group border-y border-white/[0.05] py-7">
+	<!-- engines marquee: decorative, the Databases section lists the same engines -->
+	<div class="group relative overflow-x-clip border-y border-white/[0.05] py-7">
 		<div
-			class="flex w-max animate-[marquee_45s_linear_infinite] group-hover:[animation-play-state:paused]"
+			aria-hidden="true"
+			class="flex w-max group-hover:[animation-play-state:paused] motion-safe:animate-[marquee_45s_linear_infinite] motion-reduce:w-auto {paused
+				? '[animation-play-state:paused]'
+				: ''}"
 		>
 			{#each [0, 1] as copy (copy)}
-				<ul class="flex shrink-0 items-center" aria-hidden={copy === 1}>
+				<ul
+					class="flex shrink-0 items-center motion-reduce:shrink motion-reduce:flex-wrap motion-reduce:justify-center motion-reduce:gap-y-3 {copy ===
+					1
+						? 'motion-reduce:hidden'
+						: ''}"
+				>
 					{#each engines as e (e.name)}
-						<li class="flex items-center gap-3 px-8 text-[15px] whitespace-nowrap text-fg-3">
-							{@render tile(e.abbr, 'size-7 text-[10px]')}{e.name}
+						<li class="flex items-center gap-3 px-8 text-[0.9375rem] whitespace-nowrap text-fg-3">
+							{@render tile(e.abbr, 'size-7 text-[0.625rem]')}{e.name}
 						</li>
 					{/each}
 				</ul>
 			{/each}
 		</div>
-	</section>
+		<button
+			type="button"
+			aria-pressed={paused}
+			onclick={() => (paused = !paused)}
+			class="absolute top-1/2 right-4 grid size-8 -translate-y-1/2 place-items-center rounded-full bg-ink-2/90 text-fg-2 ring-1 ring-white/10 transition-colors hover:text-fg motion-reduce:hidden md:right-8"
+		>
+			<span class="sr-only">Pause scrolling engine list</span>
+			<svg viewBox="0 0 16 16" class="size-3" fill="currentColor" aria-hidden="true">
+				{#if paused}<path d="M4.5 3v10l8.5-5z" />{:else}<path d="M4 3h3v10H4zM9 3h3v10H9z" />{/if}
+			</svg>
+		</button>
+	</div>
 
 	<!-- ───────────── features bento ───────────── -->
-	<section id="features" class="scroll-mt-24 px-4 py-28 md:px-8 md:py-40">
+	<section id="features" class="px-4 py-28 md:px-8 md:py-40">
 		<div class="mx-auto max-w-[1240px]">
 			<div class="max-w-4xl">
 				<div use:reveal>{@render eyebrow('The studio')}</div>
 				<h2
 					use:reveal={80}
-					class="mt-6 text-[clamp(2.4rem,5.5vw,4.5rem)] leading-[0.95] font-medium tracking-[-0.045em] text-balance"
+					class="mt-6 text-[clamp(2.4rem,1.2rem+4vw,4.5rem)] leading-[0.95] font-medium tracking-[-0.045em] text-balance"
 				>
 					Features most database clients leave out.
 				</h2>
@@ -498,14 +549,14 @@
 
 			<div class="mt-16 grid grid-cols-1 gap-5 md:mt-20 lg:grid-cols-12">
 				<!-- Workspace: many connections, many tabs -->
-				<article use:reveal class="bezel lg:col-span-12">
+				<article use:reveal class="@container bezel lg:col-span-12">
 					<div
-						class="grid items-center gap-10 bezel-core p-7 md:p-12 lg:grid-cols-[5fr_7fr] lg:gap-14"
+						class="grid items-center gap-10 bezel-core p-7 @2xl:p-12 @4xl:grid-cols-[5fr_7fr] @4xl:gap-14"
 					>
 						<div>
-							<p class="font-mono text-[11px] tracking-[0.14em] text-jade uppercase">Workspace</p>
+							<p class="font-mono text-[0.6875rem] tracking-[0.14em] text-jade uppercase">Workspace</p>
 							<h3
-								class="mt-4 text-[clamp(1.9rem,3.6vw,2.9rem)] leading-[1.02] font-medium tracking-[-0.04em] text-balance"
+								class="mt-4 text-[clamp(1.9rem,1rem+2.6vw,2.9rem)] leading-[1.02] font-medium tracking-[-0.04em] text-balance"
 							>
 								All your connections in one window.
 							</h3>
@@ -514,7 +565,7 @@
 								between them from the session rail. Tables, queries, ER diagrams and metrics each
 								open as a tab.
 							</p>
-							<ul class="mt-7 space-y-2.5 text-[14.5px] text-fg-2">
+							<ul role="list" class="mt-7 space-y-2.5 text-[0.90625rem] text-fg-2">
 								{#each ['Several live sessions open in one window', 'Tabs kept per connection, closed ones reopen', 'Production stays amber in the rail and every tab'] as b (b)}
 									<li class="flex items-start gap-2.5">{@render check()}{b}</li>
 								{/each}
@@ -522,12 +573,13 @@
 						</div>
 
 						<div
+							aria-hidden="true"
 							class="overflow-hidden rounded-2xl bg-ink shadow-[0_30px_80px_-30px_rgb(0_0_0/0.9)] ring-1 ring-white/[0.07]"
 						>
 							<div class="flex items-center gap-1.5 border-b border-white/[0.06] px-4 py-2.5">
 								{#each [0, 1, 2] as d (d)}<span class="size-2.5 rounded-full bg-white/10"
 									></span>{/each}
-								<span class="ml-3 text-[11.5px] text-fg-3">Mystique</span>
+								<span class="ml-3 text-[0.71875rem] text-fg-3">Mystique</span>
 							</div>
 							<div class="flex">
 								<div
@@ -536,7 +588,7 @@
 								>
 									{#each sessions as s, i (s.name)}
 										<span
-											class="relative grid size-9 place-items-center rounded-xl font-mono text-[11px]"
+											class="relative grid size-9 place-items-center rounded-xl font-mono text-[0.6875rem]"
 											style="color:{s.color};background:color-mix(in oklab,{s.color} 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in oklab,{s.color} 35%,transparent)"
 										>
 											{s.abbr}
@@ -559,26 +611,26 @@
 									>
 										{#each tabs as t, i (t.name)}
 											<li
-												class="flex shrink-0 items-center gap-2 border-r border-white/[0.05] px-3.5 py-2.5 text-[12px] {i ===
+												class="flex shrink-0 items-center gap-2 border-r border-white/[0.05] px-3.5 py-2.5 text-[0.75rem] {i ===
 												0
 													? 'bg-white/[0.04] text-fg shadow-[inset_0_-1px_0_var(--color-jade)]'
 													: 'text-fg-3'}"
 											>
 												<span class="size-1.5 rounded-full" style="background:{t.color}"></span>
-												<span class="font-mono text-[9.5px] tracking-wider text-fg-3">{t.kind}</span
+												<span class="font-mono text-[0.59375rem] tracking-wider text-fg-3">{t.kind}</span
 												>
 												{t.name}
 											</li>
 										{/each}
 									</ul>
-									<div class="flex items-center gap-2 px-4 pt-3.5 text-[12px] text-fg-3">
+									<div class="flex items-center gap-2 px-4 pt-3.5 text-[0.75rem] text-fg-3">
 										<span class="text-fg-2">Main DB</span>
 										<span
-											class="rounded-md bg-amber/10 px-1.5 py-px font-mono text-[9.5px] text-amber ring-1 ring-amber/30"
+											class="rounded-md bg-amber/10 px-1.5 py-px font-mono text-[0.59375rem] text-amber ring-1 ring-amber/30"
 											>PROD</span
 										>
 										<span>› public › users</span>
-										<span class="ml-auto font-mono text-[11px]">2,091 rows</span>
+										<span class="ml-auto font-mono text-[0.6875rem]">2,091 rows</span>
 									</div>
 									<div class="space-y-2 px-4 pt-4 pb-5" aria-hidden="true">
 										{#each [62, 48, 70, 40, 56, 66, 52, 44] as w, i (i)}
@@ -596,9 +648,9 @@
 				</article>
 
 				<!-- Data grid -->
-				<article use:reveal class="bezel lg:col-span-7">
-					<div class="flex h-full flex-col bezel-core p-7 md:p-10">
-						<p class="font-mono text-[11px] tracking-[0.14em] text-jade uppercase">Data grid</p>
+				<article use:reveal class="@container bezel lg:col-span-7">
+					<div class="flex h-full flex-col bezel-core p-7 @lg:p-10">
+						<p class="font-mono text-[0.6875rem] tracking-[0.14em] text-jade uppercase">Data grid</p>
 						<h3 class="mt-4 text-[1.75rem] leading-tight font-medium tracking-[-0.03em]">
 							Edit cells like a spreadsheet, then commit the SQL.
 						</h3>
@@ -608,10 +660,11 @@
 						</p>
 
 						<div
+							aria-hidden="true"
 							class="mt-10 overflow-hidden rounded-2xl bg-ink ring-1 ring-white/[0.06] md:mt-auto"
 						>
 							<div
-								class="flex flex-wrap items-center gap-2 border-b border-white/[0.06] px-3 py-2.5 font-mono text-[11px]"
+								class="flex flex-wrap items-center gap-2 border-b border-white/[0.06] px-3 py-2.5 font-mono text-[0.6875rem]"
 							>
 								<span class="rounded-md bg-white/[0.05] px-2 py-1 text-fg-2"
 									>plan <span class="text-fg-3">in</span>
@@ -622,8 +675,8 @@
 								>
 								<span class="ml-auto text-fg-3">1–50 of 2,091</span>
 							</div>
-							<div class="overflow-x-auto">
-								<table class="w-full min-w-[440px] font-mono text-[12px] tabular-nums">
+							<div class="overflow-hidden">
+								<table class="w-full min-w-[440px] font-mono text-[0.75rem] tabular-nums">
 									<thead class="text-left text-fg-3">
 										<tr class="border-b border-white/[0.06]">
 											<th class="px-4 py-3 font-normal">id</th>
@@ -638,7 +691,7 @@
 												class="border-b border-white/[0.04] last:border-0 {r.state === 'edit'
 													? 'bg-jade/[0.05]'
 													: r.state === 'del'
-														? 'bg-[#ff6b6b]/[0.05] text-fg-3 line-through decoration-[#ff6b6b]/60'
+														? 'bg-danger/5 text-fg-3 line-through decoration-danger/60'
 														: ''}"
 											>
 												<td class="px-4 py-2.5">{r.id}</td>
@@ -658,12 +711,12 @@
 							<div
 								class="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] bg-white/[0.02] px-4 py-3"
 							>
-								<code class="font-mono text-[11.5px] text-fg-2"
+								<code class="font-mono text-[0.71875rem] text-fg-2"
 									><span class="text-jade">UPDATE</span> users <span class="text-jade">SET</span>
 									plan = <span class="text-amber">'team'</span> <span class="text-jade">WHERE</span> id
 									= 1042;</code
 								>
-								<span class="rounded-full bg-jade px-3 py-1 text-[11px] font-medium text-ink"
+								<span class="rounded-full bg-jade px-3 py-1 text-[0.6875rem] font-medium text-ink"
 									>Save 2 changes</span
 								>
 							</div>
@@ -672,9 +725,9 @@
 				</article>
 
 				<!-- Inspector: row details + cell viewer -->
-				<article use:reveal={100} class="bezel lg:col-span-5">
-					<div class="flex h-full flex-col bezel-core p-7 md:p-9">
-						<p class="font-mono text-[11px] tracking-[0.14em] text-jade uppercase">Inspector</p>
+				<article use:reveal={100} class="@container bezel lg:col-span-5">
+					<div class="flex h-full flex-col bezel-core p-7 @md:p-9">
+						<p class="font-mono text-[0.6875rem] tracking-[0.14em] text-jade uppercase">Inspector</p>
 						<h3 class="mt-4 text-2xl font-medium tracking-[-0.03em]">
 							Open full rows and long cells the grid cuts short.
 						</h3>
@@ -683,23 +736,23 @@
 							text, JSON or HTML, prettify it, edit and apply.
 						</p>
 
-						<div class="relative mt-8">
+						<div aria-hidden="true" class="relative mt-8">
 							<div class="rounded-2xl bg-ink ring-1 ring-white/[0.07]">
 								<div class="flex items-center justify-between px-4 pt-3.5">
-									<span class="text-[13px] font-medium">Row details</span>
-									<span class="font-mono text-[11px] text-fg-3">✕</span>
+									<span class="text-[0.8125rem] font-medium">Row details</span>
+									<span class="font-mono text-[0.6875rem] text-fg-3">✕</span>
 								</div>
 								<div
-									class="mx-3 mt-3 grid grid-cols-2 rounded-lg bg-white/[0.03] p-0.5 text-center text-[11.5px] ring-1 ring-white/[0.05]"
+									class="mx-3 mt-3 grid grid-cols-2 rounded-lg bg-white/[0.03] p-0.5 text-center text-[0.71875rem] ring-1 ring-white/[0.05]"
 								>
 									<span class="py-1 text-fg-3">Fields</span>
 									<span class="rounded-md bg-white/[0.07] py-1 text-fg">JSON</span>
 								</div>
 								<pre
-									class="overflow-x-auto px-4 pt-3 pb-4 font-mono text-[11.5px] leading-[1.7] text-fg-2">{@html json(
+									class="overflow-hidden px-4 pt-3 pb-4 font-mono text-[0.71875rem] leading-[1.7] text-fg-2">{@html json(
 										inspectRow
 									)}</pre>
-								<p class="border-t border-white/[0.06] px-4 py-2 font-mono text-[10.5px] text-fg-3">
+								<p class="border-t border-white/[0.06] px-4 py-2 font-mono text-[0.65625rem] text-fg-3">
 									6 keys
 								</p>
 							</div>
@@ -709,11 +762,11 @@
 							>
 								<div class="flex items-start justify-between gap-3 px-4 pt-3.5">
 									<div>
-										<p class="font-mono text-[12.5px]">settings</p>
-										<p class="font-mono text-[10.5px] text-fg-3">Row 1042 · jsonb</p>
+										<p class="font-mono text-[0.78125rem]">settings</p>
+										<p class="font-mono text-[0.65625rem] text-fg-3">Row 1042 · jsonb</p>
 									</div>
 									<div
-										class="flex rounded-lg bg-white/[0.03] p-0.5 text-[11px] ring-1 ring-white/[0.06]"
+										class="flex rounded-lg bg-white/[0.03] p-0.5 text-[0.6875rem] ring-1 ring-white/[0.06]"
 									>
 										<span class="px-2 py-0.5 text-fg-3">Text</span>
 										<span class="rounded-md bg-jade/15 px-2 py-0.5 text-jade">JSON</span>
@@ -721,10 +774,10 @@
 									</div>
 								</div>
 								<pre
-									class="mx-3 mt-3 overflow-x-auto rounded-xl bg-ink px-3 py-2.5 font-mono text-[11.5px] leading-[1.7] text-fg-2 ring-1 ring-white/[0.05]">{@html json(
+									class="mx-3 mt-3 overflow-hidden rounded-xl bg-ink px-3 py-2.5 font-mono text-[0.71875rem] leading-[1.7] text-fg-2 ring-1 ring-white/[0.05]">{@html json(
 										inspectRow.settings
 									)}</pre>
-								<div class="flex items-center justify-between px-4 py-3 text-[11px] text-fg-3">
+								<div class="flex items-center justify-between px-4 py-3 text-[0.6875rem] text-fg-3">
 									<span
 										><kbd class="rounded bg-white/[0.06] px-1 font-mono">⌘↵</kbd> apply ·
 										<kbd class="rounded bg-white/[0.06] px-1 font-mono">esc</kbd> cancel</span
@@ -741,20 +794,20 @@
 				</article>
 
 				<!-- Agent -->
-				<article id="agent" use:reveal class="scroll-mt-24 bezel lg:col-span-12">
+				<article id="agent" use:reveal class="@container bezel lg:col-span-12">
 					<div
-						class="relative grid gap-10 overflow-hidden bezel-core p-7 md:p-12 lg:grid-cols-2 lg:gap-16"
+						class="relative grid gap-10 overflow-hidden bezel-core p-7 @2xl:p-12 @4xl:grid-cols-2 @4xl:gap-16"
 					>
 						<div
 							aria-hidden="true"
-							class="pointer-events-none absolute -top-40 -right-40 size-[520px] rounded-full bg-[radial-gradient(closest-side,rgb(62_207_155/0.14),transparent)]"
+							class="pointer-events-none absolute -top-40 -right-40 size-[520px] rounded-full bg-[radial-gradient(closest-side_in_oklab,color-mix(in_oklab,var(--color-jade)_14%,transparent),transparent)]"
 						></div>
 						<div class="relative">
-							<p class="font-mono text-[11px] tracking-[0.14em] text-jade uppercase">
+							<p class="font-mono text-[0.6875rem] tracking-[0.14em] text-jade uppercase">
 								Agent &amp; MCP
 							</p>
 							<h3
-								class="mt-4 text-[clamp(1.9rem,3.6vw,2.9rem)] leading-[1.02] font-medium tracking-[-0.04em] text-balance"
+								class="mt-4 text-[clamp(1.9rem,1rem+2.6vw,2.9rem)] leading-[1.02] font-medium tracking-[-0.04em] text-balance"
 							>
 								Use your own model, and approve risky writes yourself.
 							</h3>
@@ -764,10 +817,10 @@
 								database tools too. Each connection gets an access level, and risky writes wait for
 								your approval.
 							</p>
-							<ul class="mt-8 flex flex-wrap gap-2">
+							<ul role="list" class="mt-8 flex flex-wrap gap-2">
 								{#each agents as a (a)}
 									<li
-										class="rounded-full bg-white/[0.03] px-3 py-1.5 text-[12.5px] text-fg-2 ring-1 ring-white/[0.08] ring-inset"
+										class="rounded-full bg-white/[0.03] px-3 py-1.5 text-[0.78125rem] text-fg-2 ring-1 ring-white/[0.08] ring-inset"
 									>
 										{a}
 									</li>
@@ -775,7 +828,7 @@
 							</ul>
 						</div>
 
-						<div class="relative flex flex-col justify-center gap-4">
+						<div aria-hidden="true" class="relative flex flex-col justify-center gap-4">
 							<div
 								class="flex w-max items-center gap-1 rounded-full bg-ink p-1 ring-1 ring-white/[0.07]"
 								role="img"
@@ -783,17 +836,17 @@
 							>
 								{#each ['read', 'write', 'full'] as lvl (lvl)}
 									<span
-										class="rounded-full px-4 py-1.5 font-mono text-[12px] {lvl === 'write'
+										class="rounded-full px-4 py-1.5 font-mono text-[0.75rem] {lvl === 'write'
 											? 'bg-white/[0.08] text-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.08)]'
 											: 'text-fg-3'}">{lvl}</span
 									>
 								{/each}
 							</div>
 							<div class="rounded-2xl bg-ink p-5 ring-1 ring-white/[0.06]">
-								<p class="text-[13px] text-fg-3">You</p>
-								<p class="mt-1 text-[15px]">Which customers churned last month?</p>
+								<p class="text-[0.8125rem] text-fg-3">You</p>
+								<p class="mt-1 text-[0.9375rem]">Which customers churned last month?</p>
 								<div
-									class="mt-4 rounded-xl bg-white/[0.03] p-3.5 font-mono text-[11.5px] leading-relaxed text-fg-2 ring-1 ring-white/[0.05]"
+									class="mt-4 rounded-xl bg-white/[0.03] p-3.5 font-mono text-[0.71875rem] leading-relaxed text-fg-2 ring-1 ring-white/[0.05]"
 								>
 									<span class="text-jade">SELECT</span> c.id, c.name
 									<span class="text-jade">FROM</span>
@@ -804,20 +857,20 @@
 								</div>
 							</div>
 							<div class="rounded-2xl bg-amber/[0.06] p-5 ring-1 ring-amber/25 md:ml-10">
-								<p class="text-[13px] text-amber">
+								<p class="text-[0.8125rem] text-amber">
 									<span class="mr-2 inline-block size-1.5 -translate-y-px rounded-full bg-amber"
 									></span>Claude Code wants to write to
 									<b class="font-medium">Main&nbsp;DB&nbsp;·&nbsp;PROD</b>
 								</p>
-								<code class="mt-3 block font-mono text-[11.5px] text-fg-2"
+								<code class="mt-3 block font-mono text-[0.71875rem] text-fg-2"
 									>DELETE FROM sessions WHERE expires_at &lt; now();</code
 								>
 								<div class="mt-4 flex gap-2">
-									<span class="rounded-full bg-fg px-3.5 py-1.5 text-[12px] font-medium text-ink"
+									<span class="rounded-full bg-fg px-3.5 py-1.5 text-[0.75rem] font-medium text-ink"
 										>Approve</span
 									>
 									<span
-										class="rounded-full px-3.5 py-1.5 text-[12px] text-fg-2 ring-1 ring-white/10"
+										class="rounded-full px-3.5 py-1.5 text-[0.75rem] text-fg-2 ring-1 ring-white/10"
 										>Deny</span
 									>
 								</div>
@@ -827,9 +880,9 @@
 				</article>
 
 				<!-- ER diagrams -->
-				<article use:reveal class="bezel lg:col-span-5">
-					<div class="flex h-full flex-col bezel-core p-7 md:p-9">
-						<p class="font-mono text-[11px] tracking-[0.14em] text-jade uppercase">ER diagrams</p>
+				<article use:reveal class="@container bezel lg:col-span-5">
+					<div class="flex h-full flex-col bezel-core p-7 @md:p-9">
+						<p class="font-mono text-[0.6875rem] tracking-[0.14em] text-jade uppercase">ER diagrams</p>
 						<h3 class="mt-4 text-2xl font-medium tracking-[-0.03em]">Diagram any schema automatically.</h3>
 						<p class="mt-3 leading-relaxed text-fg-2">
 							Mystique lays out a diagram for any schema. Download a PNG or copy it as DBML. Columns,
@@ -841,7 +894,7 @@
 							role="img"
 							aria-label="ER diagram: users has many orders, orders has many order_items, products has many order_items"
 						>
-							<g fill="none" stroke="rgb(62 207 155 / 0.55)" stroke-width="1">
+							<g fill="none" class="stroke-jade/55" stroke-width="1">
 								<path d="M112 40 C150 40 140 92 180 92" />
 								<path d="M232 139 C232 150 210 150 210 160" />
 								<path d="M112 152 C140 152 140 176 150 176" />
@@ -852,13 +905,12 @@
 										width={box.w}
 										height={24 + box.r.length * 15}
 										rx="8"
-										fill="#070807"
-										stroke="rgb(255 255 255 / 0.12)"
+										class="fill-ink stroke-white/12"
 									/>
 									<text
 										x="10"
 										y="16"
-										fill="#ecf1ee"
+										class="fill-fg"
 										font-size="10.5"
 										font-family="Geist Mono, monospace">{box.t}</text
 									>
@@ -866,7 +918,7 @@
 										<text
 											x="10"
 											y={33 + j * 15}
-											fill={col.endsWith('_id') || col === 'id' ? '#3ecf9b' : '#6b7570'}
+											class={col.endsWith('_id') || col === 'id' ? 'fill-jade' : 'fill-fg-3'}
 											font-size="9.5"
 											font-family="Geist Mono, monospace">{col}</text
 										>
@@ -874,7 +926,7 @@
 								</g>
 							{/each}
 						</svg>
-						<div class="mt-6 flex gap-2 text-[11.5px]">
+						<div aria-hidden="true" class="mt-6 flex gap-2 text-[0.71875rem]">
 							<span
 								class="rounded-full px-3 py-1 font-mono text-fg-2 ring-1 ring-white/[0.08] ring-inset"
 								>Download PNG</span
@@ -888,9 +940,9 @@
 				</article>
 
 				<!-- Server metrics -->
-				<article use:reveal={100} class="bezel lg:col-span-7">
-					<div class="flex h-full flex-col bezel-core p-7 md:p-9">
-						<p class="font-mono text-[11px] tracking-[0.14em] text-jade uppercase">
+				<article use:reveal={100} class="@container bezel lg:col-span-7">
+					<div class="flex h-full flex-col bezel-core p-7 @md:p-9">
+						<p class="font-mono text-[0.6875rem] tracking-[0.14em] text-jade uppercase">
 							Server metrics
 						</p>
 						<h3 class="mt-4 text-2xl font-medium tracking-[-0.03em]">
@@ -902,10 +954,11 @@
 						</p>
 
 						<div
+							aria-hidden="true"
 							class="mt-8 overflow-hidden rounded-2xl bg-ink ring-1 ring-white/[0.06] md:mt-auto"
 						>
 							<div
-								class="flex items-center gap-1 border-b border-white/[0.06] px-2 py-1.5 text-[12px]"
+								class="flex items-center gap-1 border-b border-white/[0.06] px-2 py-1.5 text-[0.75rem]"
 							>
 								{#each ['Overview', 'Connections', 'Slow queries'] as t, i (t)}
 									<span
@@ -914,25 +967,27 @@
 											: 'text-fg-3'}">{t}</span
 									>
 								{/each}
-								<span class="ml-auto flex items-center gap-2 pr-2 font-mono text-[10.5px] text-fg-3"
+								<span class="ml-auto flex items-center gap-2 pr-2 font-mono text-[0.65625rem] text-fg-3"
 									><span
-										class="size-1.5 animate-[pulse-halo_2.4s_ease-out_infinite] rounded-full bg-jade"
+										class="halo size-1.5 rounded-full bg-jade"
 									></span>live</span
 								>
 							</div>
 							<dl class="grid grid-cols-2 gap-px bg-white/[0.05] sm:grid-cols-4">
 								{#each metrics as m (m.label)}
 									<div class="bg-ink px-4 py-3.5">
-										<dt class="text-[10px] tracking-[0.12em] text-fg-3 uppercase">{m.label}</dt>
-										<dd class="mt-1 text-xl font-medium tracking-tight tabular-nums">{m.value}</dd>
-										{#if m.fill}<div class="mt-2 h-1 rounded-full bg-white/[0.06]">
-												<div class="h-full rounded-full bg-jade" style="width:{m.fill}%"></div>
-											</div>{/if}
+										<dt class="text-[0.625rem] tracking-[0.12em] text-fg-3 uppercase">{m.label}</dt>
+										<dd class="mt-1 text-xl font-medium tracking-tight tabular-nums">
+											{m.value}
+											{#if m.fill}<div class="mt-2 h-1 rounded-full bg-white/[0.06]">
+													<div class="h-full rounded-full bg-jade" style="width:{m.fill}%"></div>
+												</div>{/if}
+										</dd>
 									</div>
 								{/each}
 							</dl>
-							<div class="overflow-x-auto">
-								<table class="w-full min-w-[460px] font-mono text-[11.5px]">
+							<div class="overflow-hidden">
+								<table class="w-full min-w-[460px] font-mono text-[0.71875rem]">
 									<tbody class="text-fg-2">
 										{#each backends as b (b.pid)}
 											<tr class="border-t border-white/[0.05]">
@@ -940,7 +995,7 @@
 												<td class="px-3">{b.user}</td>
 												<td class="px-3"
 													><span
-														class="rounded-md px-1.5 py-0.5 text-[10.5px] {b.warn
+														class="rounded-md px-1.5 py-0.5 text-[0.65625rem] {b.warn
 															? 'bg-amber/10 text-amber ring-1 ring-amber/30'
 															: 'bg-jade/10 text-jade ring-1 ring-jade/25'}">{b.state}</span
 													></td
@@ -949,7 +1004,7 @@
 												<td class="px-3 text-right tabular-nums">{b.time}</td>
 												<td class="pr-3 text-right"
 													>{#if b.warn}<span
-															class="rounded-full px-2.5 py-1 font-sans text-[11px] text-[#ff8a8a] ring-1 ring-[#ff6b6b]/30"
+															class="rounded-full px-2.5 py-1 font-sans text-[0.6875rem] text-danger-fg ring-1 ring-danger/30"
 															>Terminate</span
 														>{/if}</td
 												>
@@ -963,10 +1018,10 @@
 				</article>
 
 				<!-- Import & export -->
-				<article use:reveal class="bezel lg:col-span-7">
-					<div class="grid h-full gap-8 bezel-core p-7 md:grid-cols-2 md:p-9">
+				<article use:reveal class="@container bezel lg:col-span-7">
+					<div class="grid h-full gap-8 bezel-core p-7 @md:p-9 @xl:grid-cols-2">
 						<div>
-							<p class="font-mono text-[11px] tracking-[0.14em] text-jade uppercase">
+							<p class="font-mono text-[0.6875rem] tracking-[0.14em] text-jade uppercase">
 								Import &amp; export
 							</p>
 							<h3 class="mt-4 text-2xl font-medium tracking-[-0.03em]">
@@ -977,7 +1032,7 @@
 								transfers run in the background. Copy any selection straight into a ticket or a
 								test.
 							</p>
-							<dl class="mt-7 space-y-3 text-[12px]">
+							<dl class="mt-7 space-y-3 text-[0.75rem]">
 								{#each transferFormats as g (g.label)}
 									<div class="flex flex-wrap items-center gap-1.5">
 										<dt class="w-16 text-fg-3">{g.label}</dt>
@@ -992,23 +1047,23 @@
 								{/each}
 							</dl>
 						</div>
-						<div class="self-center rounded-2xl bg-ink ring-1 ring-white/[0.07]">
+						<div aria-hidden="true" class="self-center rounded-2xl bg-ink ring-1 ring-white/[0.07]">
 							<p
-								class="flex items-center justify-between border-b border-white/[0.06] px-4 py-3 text-[12.5px] font-medium"
+								class="flex items-center justify-between border-b border-white/[0.06] px-4 py-3 text-[0.78125rem] font-medium"
 							>
-								Background transfers <span class="font-mono text-[10.5px] font-normal text-fg-3"
+								Background transfers <span class="font-mono text-[0.65625rem] font-normal text-fg-3"
 									>3</span
 								>
 							</p>
 							<ul class="divide-y divide-white/[0.05]">
 								{#each transfers as t (t.file)}
 									<li class="px-4 py-3">
-										<div class="flex items-center justify-between gap-3 text-[12px]">
+										<div class="flex items-center justify-between gap-3 text-[0.75rem]">
 											<span class="flex min-w-0 items-center gap-2">
-												<span class="font-mono text-[10px] text-fg-3">{t.dir}</span>
+												<span class="font-mono text-[0.625rem] text-fg-3">{t.dir}</span>
 												<span class="truncate font-mono text-fg-2">{t.file}</span>
 											</span>
-											<span class="shrink-0 font-mono text-[10.5px] text-fg-3">{t.note}</span>
+											<span class="shrink-0 font-mono text-[0.65625rem] text-fg-3">{t.note}</span>
 										</div>
 										<div class="mt-2 h-1 rounded-full bg-white/[0.06]">
 											<div
@@ -1024,46 +1079,47 @@
 				</article>
 
 				<!-- Quick open + themes -->
-				<article use:reveal={100} class="bezel lg:col-span-5">
-					<div class="flex h-full flex-col bezel-core p-7 md:p-9">
-						<p class="font-mono text-[11px] tracking-[0.14em] text-jade uppercase">Quick open</p>
+				<article use:reveal={100} class="@container bezel lg:col-span-5">
+					<div class="flex h-full flex-col bezel-core p-7 @md:p-9">
+						<p class="font-mono text-[0.6875rem] tracking-[0.14em] text-jade uppercase">Quick open</p>
 						<h3 class="mt-4 text-2xl font-medium tracking-[-0.03em]">⌘K to anywhere.</h3>
 						<p class="mt-3 leading-relaxed text-fg-2">
 							Jump to any connection, table, saved query or command. Pick one of four themes, two dark
 							and two light, or follow the system.
 						</p>
 						<div
+							aria-hidden="true"
 							class="mt-7 rounded-2xl bg-ink p-2 shadow-[0_30px_60px_-30px_rgb(0_0_0/0.9)] ring-1 ring-white/[0.07] md:mt-auto"
 						>
 							<div
-								class="flex items-center gap-2 border-b border-white/[0.06] px-3 py-2.5 text-[13px]"
+								class="flex items-center gap-2 border-b border-white/[0.06] px-3 py-2.5 text-[0.8125rem]"
 							>
 								<span class="text-fg">ord</span><span
-									class="h-4 w-px animate-[caret_1.1s_steps(1)_infinite] bg-jade"
+									class="h-4 w-px motion-safe:animate-[caret_1.1s_steps(1)_infinite] bg-jade"
 								></span>
-								<kbd class="ml-auto rounded bg-white/[0.06] px-1.5 font-mono text-[10px] text-fg-3"
+								<kbd class="ml-auto rounded bg-white/[0.06] px-1.5 font-mono text-[0.625rem] text-fg-3"
 									>⌘K</kbd
 								>
 							</div>
-							<ul class="p-1 text-[12.5px]">
+							<ul class="p-1 text-[0.78125rem]">
 								{#each quickOpen as r, i (r.v)}
 									<li
 										class="flex items-center gap-3 rounded-lg px-2.5 py-2 {i === 0
 											? 'bg-white/[0.06]'
 											: ''}"
 									>
-										<span class="w-14 font-mono text-[10px] tracking-wide text-fg-3 uppercase"
+										<span class="w-14 font-mono text-[0.625rem] tracking-wide text-fg-3 uppercase"
 											>{r.k}</span
 										>
 										<span class={i === 0 ? 'text-fg' : 'text-fg-2'}>{r.v}</span>
-										<span class="ml-auto truncate text-[11px] text-fg-3">{r.s}</span>
+										<span class="ml-auto truncate text-[0.6875rem] text-fg-3">{r.s}</span>
 									</li>
 								{/each}
 							</ul>
 						</div>
 						<ul class="mt-6 flex gap-4">
 							{#each themes as t (t.name)}
-								<li class="flex items-center gap-2 text-[11.5px] text-fg-3">
+								<li class="flex items-center gap-2 text-[0.71875rem] text-fg-3">
 									<span
 										class="grid size-6 place-items-center rounded-full ring-1 ring-white/10"
 										style="background:{t.bg}"
@@ -1080,34 +1136,34 @@
 	</section>
 
 	<!-- ───────────── databases: editorial split ───────────── -->
-	<section id="databases" class="scroll-mt-24 px-4 py-28 md:px-8 md:py-40">
+	<section id="databases" class="px-4 py-28 md:px-8 md:py-40">
 		<div class="mx-auto grid max-w-[1240px] gap-14 lg:grid-cols-2 lg:gap-20">
 			<div class="lg:sticky lg:top-32 lg:self-start">
 				<div use:reveal>{@render eyebrow('Supported databases')}</div>
 				<h2
 					use:reveal={80}
-					class="mt-6 text-[clamp(2.4rem,5.5vw,4.5rem)] leading-[0.95] font-medium tracking-[-0.045em] text-balance"
+					class="mt-6 text-[clamp(2.4rem,1.2rem+4vw,4.5rem)] leading-[0.95] font-medium tracking-[-0.045em] text-balance"
 				>
 					Eight engines, each with the full studio.
 				</h2>
-				<p use:reveal={160} class="mt-6 max-w-md text-lg leading-relaxed text-fg-2">
+				<p use:reveal={160} class="mt-6 max-w-md text-lg leading-relaxed text-pretty text-fg-2">
 					Every engine gets the whole studio: query editor, data grid, ER diagram and server
 					metrics.
 				</p>
 			</div>
 
-			<ul class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+			<ul role="list" class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 				{#each engines as e, i (e.name)}
 					<li use:reveal={(i % 2) * 80} class="bezel !rounded-[1.5rem] !p-1">
 						<div class="bezel-core !rounded-[calc(1.5rem-0.25rem)] p-5">
 							<div class="flex items-center gap-3">
-								{@render tile(e.abbr, 'size-10 rounded-xl text-[13px]')}
+								{@render tile(e.abbr, 'size-10 rounded-xl text-[0.8125rem]')}
 								<div>
-									<p class="text-[15px] font-medium tracking-[-0.01em]">{e.name}</p>
-									<p class="text-[12px] text-fg-3">{e.kind}</p>
+									<h3 class="text-[0.9375rem] font-medium tracking-[-0.01em]">{e.name}</h3>
+									<p class="text-[0.75rem] text-fg-3">{e.kind}</p>
 								</div>
 							</div>
-							<ul class="mt-5 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[12px] text-fg-2">
+							<ul class="mt-5 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[0.75rem] text-fg-2">
 								{#each ['Query editor', 'Data grid', 'ER diagram', 'Server metrics'] as cap (cap)}
 									<li class="flex items-center gap-1.5">
 										<svg
@@ -1134,10 +1190,10 @@
 	</section>
 
 	<!-- ───────────── download ───────────── -->
-	<section id="download" class="relative scroll-mt-24 px-4 py-28 md:px-8 md:py-40">
+	<section id="download" class="relative px-4 py-28 md:px-8 md:py-40">
 		<div
 			aria-hidden="true"
-			class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[800px] bg-[radial-gradient(50%_45%_at_50%_0%,rgb(62_207_155/0.10),transparent_70%)]"
+			class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[800px] bg-[radial-gradient(50%_45%_at_50%_0%_in_oklab,color-mix(in_oklab,var(--color-jade)_10%,transparent),transparent_70%)]"
 		></div>
 		<div class="mx-auto max-w-[1240px]">
 			<div class="flex flex-col items-start justify-between gap-8 md:flex-row md:items-end">
@@ -1145,11 +1201,11 @@
 					<div use:reveal>{@render eyebrow(`Version ${VERSION}`)}</div>
 					<h2
 						use:reveal={80}
-						class="mt-6 text-[clamp(2.4rem,5.5vw,4.5rem)] leading-[0.95] font-medium tracking-[-0.045em]"
+						class="mt-6 text-[clamp(2.4rem,1.2rem+4vw,4.5rem)] leading-[0.95] font-medium tracking-[-0.045em] text-balance"
 					>
 						Download Mystique.
 					</h2>
-					<p use:reveal={160} class="mt-5 max-w-lg text-lg leading-relaxed text-fg-2">
+					<p use:reveal={160} class="mt-5 max-w-lg text-lg leading-relaxed text-pretty text-fg-2">
 						Mystique is free. Builds aren’t signed by Apple or Microsoft yet, so the first
 						launch needs one extra step.
 					</p>
@@ -1163,44 +1219,49 @@
 				<article
 					use:reveal
 					class="bezel {cls} {os === p.id
-						? '!shadow-[inset_0_0_0_1px_rgb(62_207_155/0.35),0_40px_80px_-40px_rgb(62_207_155/0.25)]'
+						? '!shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-jade)_35%,transparent),0_40px_80px_-40px_color-mix(in_oklab,var(--color-jade)_25%,transparent)]'
 						: ''}"
 				>
 					<div class="flex h-full flex-col bezel-core p-6 md:p-8">
 						<div class="flex items-center justify-between">
 							<h3 class="text-2xl font-medium tracking-[-0.03em]">{p.name}</h3>
 							{#if os === p.id}<span
-									class="rounded-full bg-jade/10 px-2.5 py-1 text-[10px] font-medium tracking-[0.16em] text-jade uppercase ring-1 ring-jade/30"
+									class="rounded-full bg-jade/10 px-2.5 py-1 text-[0.625rem] font-medium tracking-[0.16em] text-jade uppercase ring-1 ring-jade/30"
 									>Your system</span
 								>{/if}
 						</div>
-						<ul class="mt-6 grid gap-1.5 {p.files.length > 2 ? 'sm:grid-cols-2' : ''}">
+						<ul role="list" class="mt-6 grid gap-1.5 {p.files.length > 2 ? 'sm:grid-cols-2' : ''}">
 							{#each p.files as f (f.file)}
 								<li>
 									<a
 										href="{REL}/{f.file}"
-										class="group flex items-center justify-between gap-3 rounded-2xl bg-white/[0.02] py-2.5 pr-2.5 pl-4 ring-1 ring-white/[0.05] transition-[background-color,transform] duration-500 ease-spring ring-inset hover:bg-white/[0.06] active:scale-[0.99]"
+										class="group flex items-center justify-between gap-3 rounded-2xl bg-white/[0.02] py-2.5 pr-2.5 pl-4 ring-1 ring-white/[0.05] transition-[background-color,scale] duration-500 ease-out-soft ring-inset hover:bg-white/[0.06] active:scale-[0.99]"
 									>
+										<span class="sr-only">Download {p.name}</span>
 										<span>
-											<span class="block text-[14.5px]">{f.arch}</span>
-											<span class="block font-mono text-[11.5px] text-fg-3">{f.kind}</span>
+											<span class="block text-[0.90625rem]">{f.arch}</span>
+											<span class="block font-mono text-[0.71875rem] text-fg-3">{f.kind}</span>
 										</span>
 										<span
-											class="grid size-9 place-items-center rounded-full bg-white/[0.06] text-fg-2 transition-[transform,background-color,color] duration-500 ease-spring group-hover:translate-y-0.5 group-hover:scale-105 group-hover:bg-jade group-hover:text-ink"
+											class="grid size-9 place-items-center rounded-full bg-white/[0.06] text-fg-2 transition-[translate,scale,background-color,color] duration-500 ease-out-soft group-hover:translate-y-0.5 group-hover:scale-105 group-hover:bg-jade group-hover:text-ink"
 										>
 											{@render arrow('down')}
 										</span>
-										<span class="sr-only">Download {p.name} {f.arch} {f.kind}</span>
 									</a>
 								</li>
 							{/each}
 						</ul>
-						{#if p.firstRun}<p class="mt-6 text-[13px] leading-relaxed text-fg-3">
+						{#if p.firstRun}<p class="mt-6 text-[0.8125rem] leading-relaxed text-fg-3">
 								{p.firstRun}
 							</p>{/if}
 						{#if p.id === 'linux'}
+							<!-- Scrollable on narrow screens, so it must be keyboard-reachable; role=region names it. -->
+							<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 							<pre
-								class="mt-6 overflow-x-auto rounded-2xl bg-ink p-4 font-mono text-[12px] leading-[1.8] text-fg-2 ring-1 ring-white/[0.06]"><code
+								tabindex="0"
+								role="region"
+								aria-label="Linux install commands"
+								class="mt-6 overflow-x-auto rounded-2xl bg-ink p-4 font-mono text-[0.75rem] leading-[1.8] text-fg-2 ring-1 ring-white/[0.06]"><code
 									><span class="text-fg-3"># Debian, Ubuntu</span>
 sudo apt install ./Mystique_*_amd64.deb
 <span class="text-fg-3"># Fedora, RHEL</span>
@@ -1221,9 +1282,9 @@ chmod +x Mystique_*.AppImage && ./Mystique_*.AppImage</code
 				{@render platform(linux, 'lg:col-span-7')}
 			</div>
 
-			<p use:reveal class="mt-10 text-[14px] text-fg-3">
+			<p use:reveal class="mt-10 text-[0.875rem] text-fg-3">
 				To build from source you need Node 22+, pnpm, Rust and the Tauri prerequisites, then run
-				<code class="rounded-md bg-white/[0.05] px-1.5 py-0.5 font-mono text-[12.5px] text-fg-2"
+				<code class="rounded-md bg-white/[0.05] px-1.5 py-0.5 font-mono text-[0.78125rem] text-fg-2"
 					>pnpm install &amp;&amp; pnpm tauri dev</code
 				>.
 				<a
@@ -1231,7 +1292,7 @@ chmod +x Mystique_*.AppImage && ./Mystique_*.AppImage</code
 					target="_blank"
 					rel="noopener"
 					class="text-fg-2 underline decoration-white/20 underline-offset-4 hover:text-fg"
-					>Contributing guide</a
+					>Contributing guide<span class="sr-only"> (opens in new tab)</span></a
 				>
 			</p>
 		</div>
@@ -1245,17 +1306,18 @@ chmod +x Mystique_*.AppImage && ./Mystique_*.AppImage</code
 			>
 				<div
 					aria-hidden="true"
-					class="pointer-events-none absolute inset-0 bg-[radial-gradient(45%_60%_at_50%_100%,rgb(62_207_155/0.16),transparent_70%)]"
+					class="pointer-events-none absolute inset-0 bg-[radial-gradient(45%_60%_at_50%_100%_in_oklab,color-mix(in_oklab,var(--color-jade)_16%,transparent),transparent_70%)]"
 				></div>
 				<img
 					src={asset('brand/mystique-dog.svg')}
 					alt=""
 					width="88"
 					height="88"
+					loading="lazy"
 					class="relative mx-auto size-20 md:size-22"
 				/>
 				<h2
-					class="relative mt-8 text-[clamp(2.4rem,6vw,5rem)] leading-[0.95] font-medium tracking-[-0.05em]"
+					class="relative mt-8 text-[clamp(2.4rem,1rem+4.6vw,5rem)] leading-[0.95] font-medium tracking-[-0.05em] text-balance"
 				>
 					Give me a name to fetch.
 				</h2>
@@ -1268,32 +1330,33 @@ chmod +x Mystique_*.AppImage && ./Mystique_*.AppImage</code
 						primary.label,
 						primary.href.startsWith('#') ? 'right' : 'down'
 					)}
-					{@render cta(REPO, 'View source', 'out', false)}
+					{@render cta(REPO, 'Star on GitHub', 'out', false)}
 				</div>
 			</div>
 		</div>
 	</section>
 </main>
 
-<footer class="border-t border-white/[0.05] px-4 py-12 md:px-8">
+<footer inert={menuOpen} class="border-t border-white/[0.05] px-4 py-12 md:px-8">
 	<div
 		class="mx-auto flex max-w-[1240px] flex-col gap-8 md:flex-row md:items-center md:justify-between"
 	>
 		<div class="flex items-center gap-3">
 			<img src={asset('brand/mystique-mark.svg')} alt="" class="size-8" width="32" height="32" />
 			<div>
-				<p class="text-[15px] font-semibold tracking-[-0.02em]">Mystique</p>
-				<p class="font-mono text-[11.5px] text-fg-3">v{VERSION} · MIT licensed</p>
+				<p class="text-[0.9375rem] font-semibold tracking-[-0.02em]">Mystique</p>
+				<p class="font-mono text-[0.71875rem] text-fg-3">v{VERSION} · MIT licensed</p>
 			</div>
 		</div>
-		<ul class="flex flex-wrap gap-x-6 gap-y-2 text-[13.5px] text-fg-2">
+		<ul role="list" class="flex flex-wrap gap-x-6 gap-y-2 text-[0.84375rem] text-fg-2">
 			{#each [{ l: 'GitHub', h: REPO }, { l: 'Releases', h: `${REPO}/releases` }, { l: 'Changelog', h: `${REPO}/blob/main/CHANGELOG.md` }, { l: 'Contributing', h: `${REPO}/blob/main/CONTRIBUTING.md` }, { l: 'License', h: `${REPO}/blob/main/LICENSE` }] as link (link.l)}
 				<li>
 					<a
 						href={link.h}
 						target="_blank"
 						rel="noopener"
-						class="transition-colors duration-300 ease-spring hover:text-fg">{link.l}</a
+						class="transition-colors duration-300 ease-out-soft hover:text-fg"
+						>{link.l}<span class="sr-only"> (opens in new tab)</span></a
 					>
 				</li>
 			{/each}
